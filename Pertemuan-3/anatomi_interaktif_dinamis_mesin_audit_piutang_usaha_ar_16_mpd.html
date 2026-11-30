@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Interaktif Dinamis — Mesin Audit Piutang Usaha (AR-16/MPD)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --card-bg: #0f172a;
+      --panel-bg: #131c31;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --red: #ef4444;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.05) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.03);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HEADER BAR */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-ring {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.6; }
+    }
+
+    .title-tag {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .spec-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: #162033;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+    }
+
+    .ctrl-pill {
+      background: #162033;
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .ctrl-pill:hover {
+      background: rgba(56, 189, 248, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-pill.muted {
+      color: var(--text-muted);
+      border-color: var(--border-hi);
+      background: #0f172a;
+    }
+
+    /* MAIN WORKSPACE SPLIT (SVG + INSPECTOR DRAWER) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      background: radial-gradient(circle at 45% 45%, #19253b 0%, #090e1a 80%);
+    }
+
+    @media (max-width: 920px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .svg-wrapper {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .hint-badge {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border-hi);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      max-height: 570px;
+      display: block;
+      user-select: none;
+    }
+
+    /* INTERACTIVE SVG COMPONENTS */
+    .rig-node {
+      cursor: pointer;
+      transition: filter 0.25s ease, opacity 0.3s ease;
+    }
+
+    .rig-node:hover {
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.65));
+    }
+
+    .rig-node.selected {
+      filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.95));
+    }
+
+    .rig-node.dimmed {
+      opacity: 0.32;
+    }
+
+    /* DYNAMIC SVG ANIMATIONS */
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+
+    @keyframes flowDashReverse {
+      to { stroke-dashoffset: 24; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes radarSweep {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes liquidBubble {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.65; }
+    }
+
+    @keyframes gaugeNeedle {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(22deg); }
+    }
+
+    @keyframes beaconBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .anim-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.1s linear infinite;
+    }
+
+    .anim-flow-fast {
+      stroke-dasharray: 4 6;
+      animation: flowDash 0.65s linear infinite;
+    }
+
+    .anim-liquid {
+      animation: liquidBubble 2.6s ease-in-out infinite;
+    }
+
+    .anim-beacon {
+      animation: beaconBlink 1.2s ease-in-out infinite;
+    }
+
+    .carriage-smooth {
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gate-smooth {
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), fill 0.4s ease;
+    }
+
+    .wheel-smooth {
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* INSPECTOR PANEL (RIGHT SIDEBAR) */
+    .inspector-panel {
+      background: #0c1324;
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    @media (max-width: 920px) {
+      .inspector-panel {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    .insp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .insp-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .insp-code {
+      font-size: 10.5px;
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .insp-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    .insp-assertion {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .insp-body {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin-top: 10px;
+    }
+
+    .metric-box {
+      background: #131c31;
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.15);
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+    }
+
+    .metric-lbl {
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .aje-card {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #fecaca;
+    }
+
+    .aje-card.ok {
+      background: rgba(34, 197, 94, 0.08);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #bbf7d0;
+    }
+
+    .aje-card.warn {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    /* CONTROL SCENARIO BUTTONS */
+    .control-panel {
+      padding: 16px 20px;
+      background: #0b1120;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .btn-act {
+      background: #131c31;
+      color: var(--text-main);
+      border: 1px solid var(--border-hi);
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-act:hover {
+      background: #1b2742;
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-act.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.15);
+    }
+
+    .btn-act.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3.5px;
+      background: var(--accent);
+    }
+
+    .btn-label {
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-badge {
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+    }
+
+    .btn-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* FOOTER TELEMETRY */
+    .footer-telemetry {
+      padding: 11px 20px;
+      background: #070b14;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #cbd5e1;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .readout {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- PANEL HEADER / SPESIFIKASI -->
+    <div class="header-bar">
+      <div class="title-group">
+        <span class="pulse-ring"></span>
+        <div class="title-tag mono">FIG 16-1 // TDB CALIBRATION RIG (AR-16/MPD)</div>
+      </div>
+      <div class="header-right">
+        <button class="ctrl-pill mono" id="btnSimToggle" onclick="toggleAutoCycle()">
+          <span id="simIcon">▶</span> <span id="lblSim">SIMULASI OTOMATIS</span>
+        </button>
+        <button class="ctrl-pill mono" id="btnAudioToggle" onclick="toggleAudio()">
+          <span id="speakerIcon">🔊</span> <span id="lblAudio">SUARA & SFX: ON</span>
+        </button>
+        <div class="spec-tag mono">ARENS CH.16 • SA 500 / SA 505 / SA 540</div>
+      </div>
+    </div>
+
+    <!-- WORKSPACE UTAMA: DIAGRAM ISOMETRIK INTERAKTIF + INSPEKTOR ANATOMI -->
+    <div class="workspace-grid">
+      
+      <!-- AREA GAMBAR ISOMETRIK SVG DINAMIS -->
+      <div class="svg-wrapper">
+        <div class="hint-badge mono">
+          <span>🖱️</span> Klik komponen rig untuk membedah asersi audit
+        </div>
+
+        <svg id="auditRigSvg" viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="basePlateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="metalTop" x1="0%" y1="0%" x2="100%" y2="50%">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="50%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <linearGradient id="steelBar" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <radialGradient id="sensorGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.7"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="glowBlue" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+          </defs>
+
+          <!-- GRID LATAR TEKNIS HALUS -->
+          <g stroke="#1e293b" stroke-width="0.6" opacity="0.45">
+            <line x1="15" y1="90" x2="945" y2="90"/>
+            <line x1="15" y1="180" x2="945" y2="180"/>
+            <line x1="15" y1="270" x2="945" y2="270"/>
+            <line x1="15" y1="360" x2="945" y2="360"/>
+            <line x1="15" y1="450" x2="945" y2="450"/>
+            <line x1="160" y1="15" x2="160" y2="525"/>
+            <line x1="320" y1="15" x2="320" y2="525"/>
+            <line x1="480" y1="15" x2="480" y2="525"/>
+            <line x1="640" y1="15" x2="640" y2="525"/>
+            <line x1="800" y1="15" x2="800" y2="525"/>
+          </g>
+
+          <!-- KOTAK PEMBATAS INTERNAL SVG -->
+          <rect x="15" y="15" width="930" height="510" rx="8" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="5,5"/>
+
+          <!-- TELEMETRY OVERLAY POJOK KIRI BAWAH SVG -->
+          <g transform="translate(32, 488)" class="mono">
+            <text x="0" y="0" fill="#64748b" font-size="9">RIG CALIBRATION STATUS: NOMINAL // TOLERABLE MISSTATEMENT: Rp3.00B</text>
+            <text x="0" y="14" fill="#38bdf8" font-size="9" id="svgLiveCoord">CARRIAGE POS: [X: -10, Y: +30] • ACTIVE PROBE: FULL_BALANCE</text>
+          </g>
+
+          <!-- HIERARKI KOORDINAT PUSAT ISOMETRIS -->
+          <g transform="translate(480, 270)">
+
+            <!-- 1. BASEPLATE ISOMETRIK & BANTALAN NEOPRENE -->
+            <g id="node-baseplate" class="rig-node" onclick="inspectPart('baseplate')">
+              <path d="M -310,95 L 0,235 L 0,260 L -310,120 Z" fill="#090d16"/>
+              <path d="M 0,235 L 310,95 L 310,120 L 0,260 Z" fill="#0f172a"/>
+              <path d="M 0,-50 L 310,95 L 0,235 L -310,95 Z" fill="url(#basePlateGrad)" stroke="#334155" stroke-width="1.5"/>
+              <path d="M -290,90 L 0,220 L 290,90 L 0,-35 Z" fill="none" stroke="#1e293b" stroke-width="1.2"/>
+              <ellipse cx="-300" cy="123" rx="14" ry="7" fill="#020617"/>
+              <ellipse cx="300" cy="123" rx="14" ry="7" fill="#020617"/>
+              <ellipse cx="0" cy="264" rx="18" ry="9" fill="#020617"/>
+            </g>
+
+            <!-- 2. REL PEMANDU BAJA GANDA & ALIRAN DATA TELEMETRI -->
+            <g id="node-rails" class="rig-node" onclick="inspectPart('rails')">
+              <path d="M -240,25 L -30,130" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <path d="M -240,25 L -30,130" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+              <path d="M -160,150 L 50,45" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+              <path d="M -160,150 L 50,45" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+              <!-- Jalur Aliran Data Energi Aktif di atas Rel -->
+              <path d="M -235,23 L -35,123" stroke="#38bdf8" stroke-width="1.8" class="anim-flow" opacity="0.85"/>
+              <path d="M -155,143 L 45,43" stroke="#38bdf8" stroke-width="1.8" class="anim-flow" opacity="0.85"/>
+            </g>
+
+            <!-- 3. TIANG PORTAL GANTRY & JEMBATAN STABILITAS (COMPLETENESS) -->
+            <g id="node-gantry" class="rig-node" onclick="inspectPart('gantry')">
+              <path d="M -200,10 L -180,20 L -180,-130 L -200,-140 Z" fill="#1e293b"/>
+              <path d="M -180,20 L -165,12 L -165,-138 L -180,-130 Z" fill="#334155"/>
+              <path d="M 165,-8 L 180,0 L 180,-148 L 165,-158 Z" fill="#1e293b"/>
+              <path d="M 180,0 L 200,-10 L 200,-158 L 180,-148 Z" fill="#475569"/>
+              <path d="M -200,-140 L 165,-158 L 200,-148 L -165,-130 Z" fill="url(#steelBar)" stroke="#475569" stroke-width="1"/>
+              <!-- Sinyal Pemindai Kelengkapan (Completeness Bus) -->
+              <line x1="-182" y1="-135" x2="182" y2="-153" stroke="#38bdf8" stroke-width="1.5" class="anim-flow"/>
+              <circle cx="-182" cy="-135" r="3" fill="#38bdf8" class="anim-beacon"/>
+              <circle cx="182" cy="-153" r="3" fill="#38bdf8" class="anim-beacon"/>
+            </g>
+
+            <!-- 4. CARRIAGE SLEIGH & TURRET ASERSI (DETAIL TIE-IN) -->
+            <g id="carriageGroup" class="rig-node carriage-smooth" transform="translate(-10, 30)" onclick="inspectPart('carriage')">
+              <!-- Cahaya Radar Bawah Sleigh -->
+              <ellipse cx="25" cy="-25" rx="52" ry="24" fill="url(#sensorGlow)" opacity="0.45"/>
+              <path d="M -60,-15 L 45,-68 L 100,-42 L -6,12 Z" fill="url(#metalTop)" stroke="#94a3b8" stroke-width="1.2"/>
+              <circle cx="-30" cy="-2" r="5" fill="#d97706"/>
+              <circle cx="70" cy="-48" r="5" fill="#d97706"/>
+              <path d="M 8,-30 L 32,-42 L 32,-80 L 8,-68 Z" fill="#475569"/>
+              <path d="M 32,-42 L 55,-30 L 55,-68 L 32,-80 Z" fill="#64748b"/>
+              <ellipse cx="32" cy="-76" rx="23" ry="11" fill="#94a3b8" stroke="#f8fafc" stroke-width="1"/>
+              <!-- Jarum Kalibrasi Turret -->
+              <line id="turretNeedle" x1="32" y1="-76" x2="44" y2="-86" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="32" cy="-76" r="3.5" fill="#ffffff"/>
+              <!-- KOTAK LABEL DETAIL TIE-IN -->
+              <g transform="translate(32, -98)" class="mono">
+                <rect x="-56" y="-12" width="112" height="17" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+                <text id="lblCarriageTag" x="0" y="-1" text-anchor="middle" fill="#38bdf8" font-size="8" font-weight="bold">DETAIL TIE-IN: OK</text>
+              </g>
+            </g>
+
+            <!-- 5. GERBANG PISAH BATAS KRONOLOGIS (AJE #1 WIJAYA) -->
+            <g id="node-cutoff" class="rig-node" transform="translate(110, -25)" onclick="inspectPart('cutoff')">
+              <path d="M -18,16 L 16,0 L 16,-95 L -18,-79 Z" fill="#0f172a" stroke="#ef4444" stroke-width="1.5"/>
+              <path d="M 16,0 L 42,12 L 42,-83 L 16,-95 Z" fill="#1e293b" stroke="#ef4444" stroke-width="1.5"/>
+              <rect id="cutoffGateDoor" class="gate-smooth" x="-10" y="-72" width="22" height="68" fill="#ef4444" opacity="0.88"/>
+              <!-- Lampu Peringatan Gerbang -->
+              <circle cx="29" cy="-86" r="3.5" fill="#ef4444" class="anim-beacon"/>
+              <!-- KOTAK HEADER CUTOFF -->
+              <g transform="translate(14, -104)" class="mono">
+                <rect x="-48" y="-12" width="96" height="16" rx="3" fill="#0f172a" stroke="#ef4444" stroke-width="1.2"/>
+                <text x="0" y="-1" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="bold">CUTOFF BARRIER</text>
+              </g>
+              <!-- Pin Terpental & KOTAK AJE #1 -->
+              <line x1="-8" y1="-38" x2="-55" y2="-62" stroke="#ef4444" stroke-width="2" class="anim-flow-fast"/>
+              <circle cx="-55" cy="-62" r="4" fill="#ef4444"/>
+              <g transform="translate(-60, -79)" class="mono">
+                <rect x="-64" y="-11" width="128" height="16" rx="3" fill="#1e1b4b" stroke="#ef4444" stroke-width="1.1"/>
+                <text x="0" y="0" text-anchor="middle" fill="#f87171" font-size="7.5" font-weight="bold">AJE #1: -Rp3.8B (FOB DEST)</text>
+              </g>
+            </g>
+
+            <!-- 6. BEJANA KONFIRMASI HIDROLIK (SINAR LOGAM) -->
+            <g id="node-confirm" class="rig-node" transform="translate(-150, -35)" onclick="inspectPart('confirm')">
+              <path d="M -20,0 L 12,-16 L 12,-75 L -20,-59 Z" fill="#0369a1" class="anim-liquid"/>
+              <path d="M 12,-16 L 38,-4 L 38,-63 L 12,-75 Z" fill="#0284c7" opacity="0.4"/>
+              <ellipse cx="9" cy="-64" rx="24" ry="10" fill="#94a3b8" stroke="#38bdf8" stroke-width="1.2"/>
+              <rect x="6" y="-102" width="6" height="38" fill="#e2e8f0"/>
+              <!-- Manometer Tekanan Konfirmasi -->
+              <circle cx="9" cy="-108" r="13" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
+              <line id="gaugeNeedle" x1="9" y1="-108" x2="17" y2="-114" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- KOTAK HEADER KONFIRMASI -->
+              <g transform="translate(9, -128)" class="mono">
+                <rect x="-46" y="-11" width="92" height="16" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1"/>
+                <text x="0" y="0" text-anchor="middle" fill="#38bdf8" font-size="7.5" font-weight="bold">CONFIRMATION</text>
+              </g>
+              <!-- Pipa Bypass Hijau & KOTAK BYPASS -->
+              <path d="M 30,-12 Q 55,10 75,-2" fill="none" stroke="#166534" stroke-width="3.5"/>
+              <path d="M 30,-12 Q 55,10 75,-2" fill="none" stroke="#4ade80" stroke-width="2" class="anim-flow"/>
+              <g transform="translate(88, 12)" class="mono">
+                <rect x="-56" y="-11" width="112" height="16" rx="3" fill="#064e3b" stroke="#22c55e" stroke-width="1.1"/>
+                <text x="0" y="0" text-anchor="middle" fill="#4ade80" font-size="7" font-weight="bold">BYPASS: Rp700M (IN-TRANSIT)</text>
+              </g>
+            </g>
+
+            <!-- 7A. CORONG KLASIFIKASI AFILIASI (AJE #3) -->
+            <g id="node-classification" class="rig-node" transform="translate(-70, 145)" onclick="inspectPart('classification')">
+              <path d="M -16,-8 L 16,-24 L 28,-12 L -4,4 Z" fill="#d97706" stroke="#fbbf24" stroke-width="1.2"/>
+              <circle cx="6" cy="-10" r="3" fill="#fef08a" class="anim-beacon"/>
+              <g transform="translate(8, 20)" class="mono">
+                <rect x="-60" y="-11" width="120" height="16" rx="3" fill="#451a03" stroke="#f59e0b" stroke-width="1.1"/>
+                <text x="0" y="0" text-anchor="middle" fill="#fde68a" font-size="7.2" font-weight="bold">AJE #3: REKLAS Rp950M</text>
+              </g>
+            </g>
+
+            <!-- 7B. NERACA PENURUNAN NILAI CKPN (CV DELTA AJE #4) -->
+            <g id="node-valuation" class="rig-node" transform="translate(160, 70)" onclick="inspectPart('valuation')">
+              <path d="M -24,-12 L 8,-28 L 8,-56 L -24,-40 Z" fill="#1e293b" stroke="#64748b"/>
+              <path d="M 8,-28 L 32,-16 L 32,-44 L 8,-56 Z" fill="#334155" stroke="#64748b"/>
+              <ellipse cx="4" cy="-28" rx="15" ry="7" fill="#ef4444" class="anim-beacon"/>
+              <g transform="translate(4, -72)" class="mono">
+                <rect x="-60" y="-11" width="120" height="25" rx="3" fill="#450a0a" stroke="#ef4444" stroke-width="1.1"/>
+                <text x="0" y="-1" text-anchor="middle" fill="#fca5a5" font-size="7.2" font-weight="bold">AJE #4: CKPN +Rp980M</text>
+                <text x="0" y="9" text-anchor="middle" fill="#f87171" font-size="6.2">(DELTA PAILIT 90%)</text>
+              </g>
+            </g>
+
+            <!-- 8. PENGUNCI JAMINAN FIDUSIA BANK MANDIRI (RIGHTS & OBLIGATIONS) -->
+            <g id="node-rights" class="rig-node" transform="translate(-230, 75)" onclick="inspectPart('rights')">
+              <rect x="-14" y="-26" width="28" height="22" rx="3" fill="#d97706" stroke="#fbbf24" stroke-width="1.2"/>
+              <path d="M -7,-26 L -7,-36 A 7,7 0 0,1 7,-36 L 7,-26" fill="none" stroke="#e2e8f0" stroke-width="2.5"/>
+              <circle cx="0" cy="-15" r="2.5" fill="#451a03"/>
+              <g transform="translate(0, 16)" class="mono">
+                <rect x="-60" y="-11" width="120" height="25" rx="3" fill="#451a03" stroke="#d97706" stroke-width="1.1"/>
+                <text x="0" y="-1" text-anchor="middle" fill="#fde68a" font-size="7.2" font-weight="bold">COLLATERAL: Rp10.0B</text>
+                <text x="0" y="9" text-anchor="middle" fill="#fbbf24" font-size="6.2">(BANK MANDIRI - CALK)</text>
+              </g>
+            </g>
+
+            <!-- 9. RODA KONTROL TRACING MANUAL (LEAD SCREW) -->
+            <g id="node-leadscrew" class="rig-node" transform="translate(-260, 130)" onclick="inspectPart('leadscrew')">
+              <g id="leadScrewWheel" class="wheel-smooth">
+                <circle cx="0" cy="0" r="15" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
+                <circle cx="0" cy="0" r="5" fill="#1e293b"/>
+                <line x1="-15" y1="0" x2="15" y2="0" stroke="#cbd5e1" stroke-width="2"/>
+                <line x1="0" y1="-15" x2="0" y2="15" stroke="#cbd5e1" stroke-width="2"/>
+              </g>
+              <g transform="translate(0, 25)" class="mono">
+                <rect x="-44" y="-9" width="88" height="14" rx="2" fill="#0f172a" stroke="#475569" stroke-width="0.9"/>
+                <text x="0" y="0.5" text-anchor="middle" fill="#94a3b8" font-size="6.8">LEAD SCREW</text>
+              </g>
+            </g>
+
+          </g>
+        </svg>
+      </div>
+
+      <!-- PANEL INSPEKTOR ANATOMI (KANAN) -->
+      <aside class="inspector-panel">
+        <div>
+          <div class="insp-header">
+            <span class="insp-kicker mono">BEDAH ANATOMI KOMPONEN</span>
+            <span class="insp-code mono" id="inspCode">AR-16 // ALL</span>
+          </div>
+
+          <h2 class="insp-title" id="inspTitle">Ikhtisar Mesin Kalibrasi Piutang Usaha</h2>
+          <div class="insp-assertion mono" id="inspAssertion">ASERSI: 9 TUJUAN AUDIT SALDO (ARENS BAB 16)</div>
+
+          <p class="insp-body" id="inspDesc">
+            Rig kalibrasi <strong>AR-16/MPD</strong> memetakan pengujian substantif atas saldo piutang usaha <strong>PT Mandiri Perkasa Distribusi</strong> (158 debitur, saldo per buku Rp25,00 Miliar). Klik bagian mekanis mana saja pada diagram atau pilih skenario pengujian di bawah untuk melihat analisis bukti audit dan jurnal koreksinya.
+          </p>
+
+          <div class="metric-box mono" id="inspMetrics">
+            <div class="metric-row">
+              <span class="metric-lbl">Saldo Per Buku (Unadjusted)</span>
+              <span class="metric-val">Rp 25.000.000.000</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-lbl">Total Koreksi Audit (Net AJE)</span>
+              <span class="metric-val" style="color: #f87171;">-Rp 5.200.000.000</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-lbl">Saldo Audited (Final)</span>
+              <span class="metric-val" style="color: #4ade80;">Rp 19.800.000.000</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="aje-card warn mono" id="inspAjeBox">
+          <strong>RINGKASAN TEMUAN:</strong> Total salah saji pisah batas & retur sebesar Rp4,25B melampaui Materialitas Pelaksanaan (PM Rp3,00B) sehingga wajib diusulkan AJE.
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- PANEL KONTROL INTERAKTIF PENGUJIAN -->
+    <div class="control-panel">
+      <button class="btn-act active" id="btn-mode-all" onclick="activateObjective('all', this)">
+        <span class="btn-label">1. Ikhtisar Penuh Saldo <span class="btn-badge mono">9 ASERSI</span></span>
+        <span class="btn-desc">Tampilkan seluruh mekanisme asersi saldo piutang usaha (Arens Bab 16).</span>
+      </button>
+      <button class="btn-act" id="btn-mode-cutoff" onclick="activateObjective('cutoff', this)">
+        <span class="btn-label">2. Uji Pisah Batas (Cutoff) <span class="btn-badge mono">AJE #1 & #2</span></span>
+        <span class="btn-desc">Cegat overstatement Wijaya Konstruksi (FOB Dest) & retur belum dicatat.</span>
+      </button>
+      <button class="btn-act" id="btn-mode-confirm" onclick="activateObjective('confirm', this)">
+        <span class="btn-label">3. Eksistensi & Akurasi <span class="btn-badge mono">SA 505</span></span>
+        <span class="btn-desc">Verifikasi konfirmasi positif & payment in-transit PT Sinar Logam.</span>
+      </button>
+      <button class="btn-act" id="btn-mode-valuation" onclick="activateObjective('valuation', this)">
+        <span class="btn-label">4. Nilai Realisasi Bersih <span class="btn-badge mono">AJE #4</span></span>
+        <span class="btn-desc">Hitung penurunan nilai CKPN debitur pailit CV Delta Abadi (90%).</span>
+      </button>
+    </div>
+
+    <!-- PANEL FOOTER / LIVE TELEMETRY READOUT -->
+    <div class="footer-telemetry mono">
+      <div class="status-badge">
+        <span class="dot" id="footerDot"></span>
+        <span id="txtStatus">MODUL AUDIT AKTIF: VERIFIKASI SALDO PENUH (158 DEBITUR)</span>
+      </div>
+      <div>
+        <span class="readout" id="txtTelemetry">SALDO AWAL: Rp25.0B | AJE: -Rp5.2B | SALDO AUDIT: Rp19.8B</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATABASE ANATOMI KOMPONEN & SKENARIO AUDIT (ARENS BAB 16)
+    // =========================================================================
+    const ANATOMY_DATA = {
+      all: {
+        code: 'AR-16 // ALL',
+        title: 'Ikhtisar Mesin Kalibrasi Piutang Usaha',
+        assertion: 'ASERSI: 9 TUJUAN AUDIT SALDO (ARENS BAB 16)',
+        desc: 'Rig kalibrasi AR-16/MPD memetakan pengujian substantif atas saldo piutang usaha PT Mandiri Perkasa Distribusi (158 debitur, saldo per buku Rp25,00 Miliar). Klik bagian mekanis mana saja pada diagram untuk membedah bukti audit dan jurnal koreksinya.',
+        metrics: [
+          { lbl: 'Saldo Per Buku (Unadjusted)', val: 'Rp 25.000.000.000', color: '#f8fafc' },
+          { lbl: 'Total Koreksi Audit (Net AJE)', val: '-Rp 5.200.000.000', color: '#f87171' },
+          { lbl: 'Saldo Audited (Final)', val: 'Rp 19.800.000.000', color: '#4ade80' }
+        ],
+        ajeType: 'warn',
+        ajeText: '<strong>RINGKASAN TEMUAN:</strong> Salah saji pisah batas & retur (Rp4,25B) melampaui Materialitas Pelaksanaan (PM Rp3,00B) sehingga wajib diusulkan AJE.',
+        narration: 'Memverifikasi sembilan asersi saldo piutang usaha sesuai panduan buku Arens bab 16 pada PT Mandiri Perkasa Distribusi.'
+      },
+      carriage: {
+        code: 'COMP-04 // TIE-IN',
+        title: 'Carriage Sleigh & Turret Detail Tie-In',
+        assertion: 'ASERSI: DETAIL TIE-IN (KECOCOKAN RINCIAN)',
+        desc: 'Kereta luncur utama yang menelusuri kesesuaian antara Aged Trial Balance (Daftar Umur Piutang 158 debitur), Buku Pembantu Piutang (Subsidiary Ledger), dan Akun Kontrol Buku Besar (General Ledger).',
+        metrics: [
+          { lbl: 'Populasi Debitur', val: '158 Pelanggan Aktif', color: '#38bdf8' },
+          { lbl: 'Foot & Cross-foot Schedule', val: 'COCOK (RECONCILED)', color: '#4ade80' },
+          { lbl: 'Selisih Buku Pembantu vs GL', val: 'Rp 0', color: '#4ade80' }
+        ],
+        ajeType: 'ok',
+        ajeText: '<strong>STATUS DETAIL TIE-IN:</strong> Penjumlahan vertikal dan horizontal daftar umur piutang telah sesuai dengan saldo kontrol buku besar Rp25,00 Miliar.',
+        narration: 'Carriage Sleigh memverifikasi asersi Detail Tie-In. Daftar umur piutang seratus lima puluh delapan debitur telah cocok dengan buku besar.'
+      },
+      cutoff: {
+        code: 'COMP-05 // CUTOFF',
+        title: 'Gerbang Pisah Batas Kronologis (Cutoff Barrier)',
+        assertion: 'ASERSI: CUTOFF (PISAH BATAS TRANSAKSI)',
+        desc: 'Katup pengaman akhir tahun (31 Des) yang memeriksa dokumen pengiriman (Surat Jalan / Bill of Lading) sebelum dan sesudah tanggal neraca untuk mencegah pencatatan penjualan prematur.',
+        metrics: [
+          { lbl: 'PT Wijaya Konstruksi (FOB Dest)', val: 'Rp 3.800.000.000', color: '#f87171' },
+          { lbl: 'CV Surya Kencana (Retur Fisik)', val: 'Rp 450.000.000', color: '#f87171' },
+          { lbl: 'Total Salah Saji Cutoff', val: 'Rp 4.250.000.000', color: '#f87171' }
+        ],
+        ajeType: 'err',
+        ajeText: '<strong>AJE #1 & #2 WAJIB:</strong> Debit Penjualan Rp3,80B & Retur Penjualan Rp450M; Kredit Piutang Usaha Rp4,25B karena barang belum tiba di gudang pembeli per 31 Desember.',
+        narration: 'Gerbang pisah batas mencegat penjualan kepada Wijaya Konstruksi sebesar tiga koma delapan miliar rupiah karena syarat FOB Destination belum terpenuhi pada tanggal neraca.'
+      },
+      confirm: {
+        code: 'COMP-06 // SA 505',
+        title: 'Bejana Konfirmasi Hidrolik & Pipa Bypass',
+        assertion: 'ASERSI: EXISTENCE & ACCURACY (SA 505)',
+        desc: 'Tabung bertekanan yang menguji bukti eksternal langsung dari debitur (Konfirmasi Positif) serta jalur bypass untuk merekonsiliasi pembayaran dalam perjalanan (Payment in-Transit).',
+        metrics: [
+          { lbl: 'Selisih Konfirmasi Sinar Logam', val: 'Rp 700.000.000', color: '#38bdf8' },
+          { lbl: 'Bukti Kliring Giro Bank (Jan)', val: 'TERVERIFIKASI VALID', color: '#4ade80' },
+          { lbl: 'Dampak Jurnal Koreksi', val: 'Rp 0 (NO AJE)', color: '#4ade80' }
+        ],
+        ajeType: 'ok',
+        ajeText: '<strong>TIMING DIFFERENCE VALID:</strong> Selisih Rp700 juta pada PT Sinar Logam Mandiri merupakan giro yang dibayar debitur 29 Des dan cair 3 Jan. Tidak perlu AJE.',
+        narration: 'Bejana konfirmasi memverifikasi eksistensi dan akurasi saldo. Selisih tujuh ratus juta rupiah pada Sinar Logam terbukti pembayaran dalam perjalanan yang sah.'
+      },
+      classification: {
+        code: 'COMP-07A // REKLAS',
+        title: 'Corong Klasifikasi Piutang Afiliasi',
+        assertion: 'ASERSI: CLASSIFICATION (KLASIFIKASI)',
+        desc: 'Pemisah otomatis yang menyaring piutang non-usaha atau piutang pihak berelasi (afiliasi) agar tidak tercampur dengan piutang usaha dagang reguler di neraca.',
+        metrics: [
+          { lbl: 'Piutang PT Perkasa Afiliasi', val: 'Rp 950.000.000', color: '#fbbf24' },
+          { lbl: 'Sifat Transaksi', val: 'Pinjaman Dana Talangan', color: '#f8fafc' },
+          { lbl: 'Klasifikasi Seharusnya', val: 'Piutang Pihak Berelasi', color: '#38bdf8' }
+        ],
+        ajeType: 'warn',
+        ajeText: '<strong>AJE #3 REKLASIFIKASI:</strong> Debit Piutang Pihak Berelasi Rp950.000.000; Kredit Piutang Usaha Rp950.000.000 sesuai ketentuan penyajian PSAK.',
+        narration: 'Corong klasifikasi mendeteksi piutang kepada entitas afiliasi sebesar sembilan ratus lima puluh juta rupiah yang harus direklasifikasi dari piutang usaha.'
+      },
+      valuation: {
+        code: 'COMP-07B // SA 540',
+        title: 'Neraca Penurunan Nilai (CKPN / NRV)',
+        assertion: 'ASERSI: REALIZABLE VALUE (NILAI REALISASI BERSIH)',
+        desc: 'Timbangan presisi yang mengevaluasi kecukupan Cadangan Kerugian Penurunan Nilai (CKPN) berdasarkan analisis umur piutang dan status hukum/pailit debitur.',
+        metrics: [
+          { lbl: 'Tagihan CV Delta Abadi (Pailit)', val: 'Rp 1.088.888.889', color: '#f87171' },
+          { lbl: 'Estimasi Tingkat Kerugian', val: '90% (Putusan Pailit)', color: '#f87171' },
+          { lbl: 'Tambahan Beban CKPN (AJE #4)', val: '+Rp 980.000.000', color: '#f87171' }
+        ],
+        ajeType: 'err',
+        ajeText: '<strong>AJE #4 PENURUNAN NILAI:</strong> Debit Beban Kerugian Penurunan Nilai Rp980.000.000; Kredit Cadangan Kerugian Penurunan Nilai (CKPN) Rp980.000.000.',
+        narration: 'Neraca nilai realisasi bersih menghitung tambahan cadangan kerugian penurunan nilai sebesar sembilan ratus delapan puluh juta rupiah akibat kepailitan CV Delta Abadi.'
+      },
+      rights: {
+        code: 'COMP-08 // RIGHTS',
+        title: 'Pengunci Jaminan Fidusia Bank Mandiri',
+        assertion: 'ASERSI: RIGHTS & OBLIGATIONS (HAK & KEWAJIBAN)',
+        desc: 'Gembok pengaman legal yang mengidentifikasi apakah portofolio piutang usaha telah digadaikan, dijual (factoring), atau dijaminkan secara fidusia kepada kreditur perbankan.',
+        metrics: [
+          { lbl: 'Fasilitas Kredit Bank Mandiri', val: 'Kredit Modal Kerja', color: '#f8fafc' },
+          { lbl: 'Nilai Piutang Dijaminkan', val: 'Rp 10.000.000.000', color: '#fbbf24' },
+          { lbl: 'Kewajiban Pelaporan', val: 'Pengungkapan CALK', color: '#38bdf8' }
+        ],
+        ajeType: 'warn',
+        ajeText: '<strong>PENGUNGKAPAN WAJIB (CALK):</strong> Tidak mengubah saldo piutang di neraca, tetapi wajib diungkapkan dalam Catatan Atas Laporan Keuangan (SA 500).',
+        narration: 'Pengunci jaminan fidusia menandai piutang senilai sepuluh miliar rupiah yang dijaminkan ke Bank Mandiri untuk diungkapkan dalam catatan atas laporan keuangan.'
+      },
+      gantry: {
+        code: 'COMP-03 // COMPLETE',
+        title: 'Tiang Portal Gantry & Jembatan Stabilitas',
+        assertion: 'ASERSI: COMPLETENESS (KELENGKAPAN)',
+        desc: 'Struktur penopang utama yang memastikan seluruh pengiriman barang dan penerbitan faktur telah tertangkap masuk ke dalam register penjualan tanpa ada yang terlewat.',
+        metrics: [
+          { lbl: 'Urutan Nomor Faktur (Sequence)', val: 'LENGKAP (NO GAPS)', color: '#4ade80' },
+          { lbl: 'Tracing Surat Jalan -> Faktur', val: '100% TERTAGIH', color: '#4ade80' }
+        ],
+        ajeType: 'ok',
+        ajeText: '<strong>KELENGKAPAN TERVERIFIKASI:</strong> Pengujian urutan numerik faktur penjualan dan penelusuran dari dokumen pengiriman tidak menemukan transaksi yang tidak tercatat.',
+        narration: 'Tiang portal gantry menjamin asersi kelengkapan. Seluruh surat jalan pengiriman telah diterbitkan fakturnya secara berurutan.'
+      },
+      rails: {
+        code: 'COMP-02 // BUS',
+        title: 'Rel Pemandu Baja & Jalur Telemetri',
+        assertion: 'INFRASTRUKTUR: ALUR DOKUMEN AUDIT (AUDIT TRAIL)',
+        desc: 'Rel kembar yang menghubungkan bukti sumber (faktur penjualan, bukti kas masuk, memo kredit) dengan jurnal penjualan dan buku besar.',
+        metrics: [
+          { lbl: 'Arah Uji Vouching', val: 'Buku Besar -> Dokumen Sumber', color: '#38bdf8' },
+          { lbl: 'Arah Uji Tracing', val: 'Dokumen Sumber -> Buku Besar', color: '#38bdf8' }
+        ],
+        ajeType: 'ok',
+        ajeText: '<strong>JEJAK AUDIT UTUH:</strong> Seluruh transaksi sampel memiliki jejak audit dua arah yang dapat ditelusuri tanpa hambatan.',
+        narration: 'Rel pemandu baja menjaga keselarasan jejak audit antara dokumen sumber transaksi dan pencatatan di buku besar.'
+      },
+      leadscrew: {
+        code: 'COMP-09 // PROSEDUR',
+        title: 'Roda Kontrol Tracing & Vouching Manual',
+        assertion: 'PROSEDUR: SUBSTANTIVE TESTS OF TRANSACTIONS',
+        desc: 'Tuas kalibrasi manual yang digunakan auditor untuk menggeser fokus pengujian antara prosedur analitis substantif dan pengujian rincian transaksi.',
+        metrics: [
+          { lbl: 'Metode Sampling', val: 'Monetary Unit Sampling (MUS)', color: '#38bdf8' },
+          { lbl: 'Tingkat Keyakinan Audit', val: '95% Confidence Level', color: '#4ade80' }
+        ],
+        ajeType: 'ok',
+        ajeText: '<strong>KALIBRASI PRESISI:</strong> Roda lead screw menggerakkan kereta asersi menuju titik pengujian dengan tingkat ketelitian tinggi.',
+        narration: 'Roda kontrol lead screw mengatur presisi pergerakan mekanisme penelusuran sampel transaksi piutang.'
+      },
+      baseplate: {
+        code: 'COMP-01 // BASE',
+        title: 'Baseplate Isometrik & Bantalan Neoprene',
+        assertion: 'FONDASI: PENGENDALIAN INTERNAL SIKLUS PENJUALAN',
+        desc: 'Landasan utama mesin audit yang merepresentasikan efektivitas pengendalian internal (pemisahan tugas otorisasi kredit, pengiriman, penagihan, dan akuntansi).',
+        metrics: [
+          { lbl: 'Control Risk Assessment', val: 'MODERATE (SEDANG)', color: '#fbbf24' },
+          { lbl: 'Bantalan Redam Risiko', val: 'Pemisahan Tugas Memadai', color: '#4ade80' }
+        ],
+        ajeType: 'ok',
+        ajeText: '<strong>FONDASI PENGENDALIAN:</strong> Struktur pengendalian internal klien memadai untuk mendukung pengujian substantif terarah.',
+        narration: 'Baseplate isometrik merupakan fondasi pengendalian internal siklus penjualan dan penagihan pada PT Mandiri Perkasa Distribusi.'
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE & WEB AUDIO API (EFEK SUARA MEKANIS SINTETIS TANPA FILE LUAR)
+    // =========================================================================
+    let isAudioActive = true;
+    let audioCtx = null;
+    let autoCycleTimer = null;
+    let currentWheelAngle = 0;
+
+    function initAudioContext() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playMechanicalSound(type = 'click') {
+      if (!isAudioActive) return;
+      try {
+        initAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (type === 'servo') {
+          // Suara motor servo halus saat carriage bergerak
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(290, now + 0.22);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } else if (type === 'alert') {
+          // Bunyi bip deteksi salah saji cutoff / CKPN
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(390, now + 0.11);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else {
+          // Klik mekanis presisi saat inspeksi komponen
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.06);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        }
+      } catch (e) {
+        // Abaikan jika browser memblokir audio sebelum interaksi pertama
+      }
+    }
+
+    // Narator Suara Bahasa Indonesia Menggunakan Web Speech API
+    function narrate(text) {
+      if (!isAudioActive || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID';
+        utterance.rate = 1.03;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        // Fallback aman
+      }
+    }
+
+    // Toggle On / Off Audio
+    function toggleAudio() {
+      isAudioActive = !isAudioActive;
+      const btn = document.getElementById('btnAudioToggle');
+      const icon = document.getElementById('speakerIcon');
+      const lbl = document.getElementById('lblAudio');
+
+      if (isAudioActive) {
+        btn.classList.remove('muted');
+        icon.innerText = '🔊';
+        lbl.innerText = 'SUARA & SFX: ON';
+        playMechanicalSound('click');
+        narrate('Audio dan narator diaktifkan.');
+      } else {
+        btn.classList.add('muted');
+        icon.innerText = '🔇';
+        lbl.innerText = 'SUARA & SFX: OFF';
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+    }
+
+    // =========================================================================
+    // 3. RENDER PANEL INSPEKTOR ANATOMI & HIGHLIGHT KOMPONEN SVG
+    // =========================================================================
+    function renderInspector(key) {
+      const data = ANATOMY_DATA[key] || ANATOMY_DATA.all;
+
+      document.getElementById('inspCode').textContent = data.code;
+      document.getElementById('inspTitle').textContent = data.title;
+      document.getElementById('inspAssertion').textContent = data.assertion;
+      document.getElementById('inspDesc').textContent = data.desc;
+
+      // Render metrik
+      const metricsHtml = data.metrics.map(m => `
+        <div class="metric-row">
+          <span class="metric-lbl">${m.lbl}</span>
+          <span class="metric-val" style="color: ${m.color};">${m.val}</span>
+        </div>
+      `).join('');
+      document.getElementById('inspMetrics').innerHTML = metricsHtml;
+
+      // Render kotak AJE / Temuan
+      const ajeBox = document.getElementById('inspAjeBox');
+      ajeBox.className = 'aje-card mono ' + (data.ajeType === 'ok' ? 'ok' : data.ajeType === 'warn' ? 'warn' : '');
+      ajeBox.innerHTML = data.ajeText;
+
+      // Highlight node SVG yang dipilih
+      const allNodes = document.querySelectorAll('.rig-node');
+      allNodes.forEach(n => {
+        n.classList.remove('selected', 'dimmed');
+      });
+
+      if (key !== 'all') {
+        const targetId = key === 'carriage' ? 'carriageGroup' : `node-${key}`;
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          allNodes.forEach(n => {
+            if (n.id !== targetId) n.classList.add('dimmed');
+          });
+          targetEl.classList.add('selected');
+        }
+      }
+    }
+
+    function inspectPart(partKey) {
+      stopAutoCycle();
+      playMechanicalSound('click');
+      renderInspector(partKey);
+
+      // Putar roda lead screw secara dinamis saat komponen diklik
+      currentWheelAngle += 65;
+      const wheel = document.getElementById('leadScrewWheel');
+      if (wheel) {
+        wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
+      }
+
+      const data = ANATOMY_DATA[partKey];
+      if (data && data.narration) {
+        narrate(data.narration);
+      }
+    }
+
+    // =========================================================================
+    // 4. AKTIVASI MODUL PENGUJIAN (SKENARIO UTAMA)
+    // =========================================================================
+    function activateObjective(mode, el, fromAuto = false) {
+      if (!fromAuto) stopAutoCycle();
+
+      const buttons = document.querySelectorAll('.btn-act');
+      buttons.forEach(btn => btn.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      const gate = document.getElementById('cutoffGateDoor');
+      const carriage = document.getElementById('carriageGroup');
+      const lblCarriage = document.getElementById('lblCarriageTag');
+      const wheel = document.getElementById('leadScrewWheel');
+      const needle = document.getElementById('gaugeNeedle');
+      const txtStatus = document.getElementById('txtStatus');
+      const txtTelemetry = document.getElementById('txtTelemetry');
+      const svgCoord = document.getElementById('svgLiveCoord');
+      const footerDot = document.getElementById('footerDot');
+
+      if (mode === 'cutoff') {
+        playMechanicalSound('alert');
+        gate.setAttribute('fill', '#f59e0b');
+        gate.setAttribute('transform', 'translate(0, -14)');
+        carriage.setAttribute('transform', 'translate(42, 8)');
+        lblCarriage.textContent = 'PROBE: CUTOFF';
+        currentWheelAngle += 120;
+        wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
+        needle.setAttribute('x2', '19');
+        needle.setAttribute('y2', '-108');
+
+        txtStatus.textContent = 'FOKUS CUTOFF: PISAH BATAS PENJUALAN DESEMBER TERDETEKSI';
+        txtTelemetry.textContent = 'SALAH SAJI CEGAT: Rp4.25B (WIJAYA Rp3.8B + SURYA Rp450M) > PM Rp3.0B';
+        svgCoord.textContent = 'CARRIAGE POS: [X: +42, Y: +08] • ACTIVE PROBE: CUTOFF_BARRIER';
+        footerDot.style.background = '#f59e0b';
+        footerDot.style.boxShadow = '0 0 8px #f59e0b';
+
+        renderInspector('cutoff');
+        narrate(ANATOMY_DATA.cutoff.narration);
+
+      } else if (mode === 'confirm') {
+        playMechanicalSound('servo');
+        gate.setAttribute('fill', '#ef4444');
+        gate.setAttribute('transform', 'translate(0, 0)');
+        carriage.setAttribute('transform', 'translate(-62, 42)');
+        lblCarriage.textContent = 'PROBE: SA 505';
+        currentWheelAngle -= 95;
+        wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
+        needle.setAttribute('x2', '15');
+        needle.setAttribute('y2', '-116');
+
+        txtStatus.textContent = 'FOKUS KONFIRMASI: EVALUASI SELISIH SALDO DEBITUR (SA 505)';
+        txtTelemetry.textContent = 'KONFIRMASI SINAR LOGAM: GIRO Rp700M TIMING DIFFERENCE (VALID IN-TRANSIT)';
+        svgCoord.textContent = 'CARRIAGE POS: [X: -62, Y: +42] • ACTIVE PROBE: CONFIRM_VESSEL';
+        footerDot.style.background = '#38bdf8';
+        footerDot.style.boxShadow = '0 0 8px #38bdf8';
+
+        renderInspector('confirm');
+        narrate(ANATOMY_DATA.confirm.narration);
+
+      } else if (mode === 'valuation') {
+        playMechanicalSound('alert');
+        gate.setAttribute('fill', '#ef4444');
+        gate.setAttribute('transform', 'translate(0, 0)');
+        carriage.setAttribute('transform', 'translate(78, 48)');
+        lblCarriage.textContent = 'PROBE: CKPN/NRV';
+        currentWheelAngle += 150;
+        wheel.style.transform = `rotate(${currentWheelAngle}deg)`;
+        needle.setAttribute('x2', '18');
+        needle.setAttribute('y2', '-104');
+
+        txtStatus.textContent = 'FOKUS VALUASI: ESTIMASI CADANGAN KERUGIAN PIUTANG (SA 540)';
+        txtTelemetry.textContent = 'CKPN AWAL: Rp1.25B | TAMBAHAN AJE #4: +Rp980M | CKPN AUDITED: Rp2.23B';
+        svgCoord.textContent = 'CARRIAGE POS: [X: +78, Y: +48] • ACTIVE PROBE: VALUATION_SCALE';
+        footerDot.style.background = '#ef4444';
+        footerDot.style.boxShadow = '0 0 8px #ef4444';
+
+        renderInspector('valuation');
+        narrate(ANATOMY_DATA.valuation.narration);
+
+      } else {
+        playMechanicalSound('servo');
+        gate.setAttribute('fill', '#ef4444');
+        gate.setAttribute('transform', 'translate(0, 0)');
+        carriage.setAttribute('transform', 'translate(-10, 30)');
+        lblCarriage.textContent = 'DETAIL TIE-IN: OK';
+        currentWheelAngle = 0;
+        wheel.style.transform = `rotate(0deg)`;
+        needle.setAttribute('x2', '17');
+        needle.setAttribute('y2', '-114');
+
+        txtStatus.textContent = 'MODUL AUDIT AKTIF: VERIFIKASI SALDO PENUH (158 DEBITUR)';
+        txtTelemetry.textContent = 'SALDO AWAL: Rp25.0B | AJE: -Rp5.2B | SALDO AUDIT: Rp19.8B';
+        svgCoord.textContent = 'CARRIAGE POS: [X: -10, Y: +30] • ACTIVE PROBE: FULL_BALANCE';
+        footerDot.style.background = '#22c55e';
+        footerDot.style.boxShadow = '0 0 8px #22c55e';
+
+        renderInspector('all');
+        if (!fromAuto) {
+          narrate(ANATOMY_DATA.all.narration);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. MODE SIMULASI OTOMATIS (AUTO-TOUR KALIBRASI)
+    // =========================================================================
+    const CYCLE_MODES = ['all', 'cutoff', 'confirm', 'valuation'];
+    let cycleIndex = 0;
+
+    function toggleAutoCycle() {
+      const btn = document.getElementById('btnSimToggle');
+      const icon = document.getElementById('simIcon');
+      const lbl = document.getElementById('lblSim');
+
+      if (autoCycleTimer) {
+        stopAutoCycle();
+      } else {
+        icon.textContent = '⏸';
+        lbl.textContent = 'HENTIKAN TUR';
+        btn.style.background = 'rgba(56, 189, 248, 0.2)';
+        cycleIndex = 1;
+        const targetBtn = document.getElementById(`btn-mode-${CYCLE_MODES[cycleIndex]}`);
+        activateObjective(CYCLE_MODES[cycleIndex], targetBtn, true);
+
+        autoCycleTimer = setInterval(() => {
+          cycleIndex = (cycleIndex + 1) % CYCLE_MODES.length;
+          const nextMode = CYCLE_MODES[cycleIndex];
+          const nextBtn = document.getElementById(`btn-mode-${nextMode}`);
+          activateObjective(nextMode, nextBtn, true);
+        }, 6500);
+      }
+    }
+
+    function stopAutoCycle() {
+      if (autoCycleTimer) {
+        clearInterval(autoCycleTimer);
+        autoCycleTimer = null;
+        const btn = document.getElementById('btnSimToggle');
+        const icon = document.getElementById('simIcon');
+        const lbl = document.getElementById('lblSim');
+        icon.textContent = '▶';
+        lbl.textContent = 'SIMULASI OTOMATIS';
+        btn.style.background = '';
+      }
+    }
+  </script>
+</body>
+</html>
